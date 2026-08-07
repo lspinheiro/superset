@@ -778,6 +778,63 @@ describe('Does transformProps transform series correctly', () => {
     });
   });
 
+  test('should suppress labels on zero values when stacked', () => {
+    const zeroQueriesData: ChartDataResponseResult[] = [
+      createTestQueryData(
+        createTestData(
+          [
+            { 'San Francisco': 0, 'New York': 2 },
+            { 'San Francisco': 3, 'New York': 0 },
+          ],
+          { intervalMs: 300000000 },
+        ),
+      ),
+    ];
+    const chartProps = createTestChartProps({
+      formData: { ...formData, percentageThreshold: 0 },
+      queriesData: zeroQueriesData,
+    });
+
+    const transformedSeries = transformProps(chartProps).echartOptions
+      .series as seriesType[];
+
+    transformedSeries.forEach((series, seriesIndex) => {
+      series.data.forEach((value, dataIndex) => {
+        const params = { value, dataIndex, seriesIndex };
+        const expectedLabel = value[1] === 0 ? '' : String(value[1]);
+        expect(series.label.formatter(params)).toBe(expectedLabel);
+      });
+    });
+  });
+
+  test('should keep labels on negative values when stacked', () => {
+    const negativeQueriesData: ChartDataResponseResult[] = [
+      createTestQueryData(
+        createTestData(
+          [
+            { 'San Francisco': -1, 'New York': 2 },
+            { 'San Francisco': 3, 'New York': -4 },
+          ],
+          { intervalMs: 300000000 },
+        ),
+      ),
+    ];
+    const chartProps = createTestChartProps({
+      formData: { ...formData, percentageThreshold: 0 },
+      queriesData: negativeQueriesData,
+    });
+
+    const transformedSeries = transformProps(chartProps).echartOptions
+      .series as seriesType[];
+
+    transformedSeries.forEach((series, seriesIndex) => {
+      series.data.forEach((value, dataIndex) => {
+        const params = { value, dataIndex, seriesIndex };
+        expect(series.label.formatter(params)).toBe(String(value[1]));
+      });
+    });
+  });
+
   test('should not apply percentage threshold when showValue is true and stack is false', () => {
     const chartProps = createTestChartProps({
       formData: { ...formData, stack: false },

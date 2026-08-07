@@ -467,9 +467,12 @@ export function transformSeries(
           return formatter(numericValue);
         }
         if (!onlyTotal) {
+          // zero-height segments have no room for a label and would collide
+          // with the adjacent segment's label
           if (
+            numericValue !== 0 &&
             numericValue >=
-            (thresholdValues[dataIndex] || Number.MIN_SAFE_INTEGER)
+              (thresholdValues[dataIndex] || Number.MIN_SAFE_INTEGER)
           ) {
             return formatter(numericValue);
           }
