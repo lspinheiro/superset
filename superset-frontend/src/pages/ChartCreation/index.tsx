@@ -43,6 +43,7 @@ import {
   DatasetSelectLabel,
 } from 'src/features/datasets/DatasetSelectLabel';
 import { Icons } from '@superset-ui/core/components/Icons';
+import { propertyComparator } from '@superset-ui/core/components/Select/utils';
 import {
   datasetLabel,
   datasetLabelLower,
@@ -343,6 +344,7 @@ export const ChartCreation = ({
                   optionFilterProps={['id', 'table_name']}
                   placeholder={t('Choose a %s', datasetLabelLower())}
                   showSearch
+                  sortComparator={propertyComparator('table_name')}
                   value={datasource}
                 />
                 {datasetHelpText}

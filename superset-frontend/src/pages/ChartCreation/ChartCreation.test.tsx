@@ -227,6 +227,45 @@ test('dropdown displays matching datasets when user types a search term', async 
   expect(screen.getByText('flights_delayed')).toBeInTheDocument();
 });
 
+test('lists datasets alphabetically regardless of their ids', async () => {
+  fetchMock.clearHistory().removeRoutes();
+  fetchMock.get(/\/api\/v1\/dataset\/\?q=.*/, {
+    body: {
+      result: [
+        {
+          id: 2,
+          table_name: 'alpha',
+          datasource_type: 'table',
+          database: { database_name: 'examples' },
+          schema: 'public',
+        },
+        {
+          id: 10,
+          table_name: 'Beta',
+          datasource_type: 'table',
+          database: { database_name: 'examples' },
+          schema: 'public',
+        },
+      ],
+      count: 2,
+    },
+    status: 200,
+  });
+
+  await renderComponent();
+
+  userEvent.click(screen.getByRole('combobox', { name: 'Dataset' }));
+  await screen.findByText('alpha');
+
+  await waitFor(() =>
+    expect(
+      Array.from(document.querySelectorAll('.ant-select-item-option')).map(
+        option => option.textContent?.replace(/\s+/g, ' '),
+      ),
+    ).toEqual(['alphaexamples - public', 'Betaexamples - public']),
+  );
+});
+
 test('handles special characters in dataset name from URL parameter', async () => {
   fetchMock.clearHistory().removeRoutes();
   fetchMock.get(/\/api\/v1\/dataset\/\?q=.*/, {
