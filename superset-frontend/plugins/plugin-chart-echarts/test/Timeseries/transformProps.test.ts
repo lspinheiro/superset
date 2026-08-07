@@ -84,6 +84,13 @@ function createTestQueryData(
 
 type YAxisFormatter = (value: number, index: number) => string;
 
+type LabelFormatterParams = {
+  value: [number, number];
+  dataIndex: number;
+  seriesIndex: number;
+  seriesName: string;
+};
+
 type TooltipFormatterOptions = {
   tooltip: {
     formatter: (params: unknown) => string;
@@ -1987,4 +1994,56 @@ test('tooltip time grain wiring: chart-level time grain drives the tooltip when 
 
   expect(result).toContain('2021');
   expect(result).not.toContain('2021-01-07');
+});
+
+test('stacked total excludes the series-limit sort metric (#42701)', () => {
+  const chartProps = createTestChartProps({
+    formData: {
+      ...formData,
+      groupby: [],
+      metrics: ['metric A', 'metric B'],
+      timeseries_limit_metric: 'sort metric',
+      x_axis_sort: 'sort metric',
+      seriesType: EchartsTimeseriesSeriesType.Bar,
+      stack: StackControlsValue.Stack,
+      showValue: true,
+      onlyTotal: true,
+      percentageThreshold: 10,
+    } as Partial<EchartsTimeseriesFormData>,
+    queriesData: [
+      createTestQueryData(
+        createTestData([
+          { 'metric A': 1, 'metric B': 2, 'sort metric': 100 },
+          { 'metric A': 3, 'metric B': 4, 'sort metric': 200 },
+        ]),
+      ),
+    ],
+  });
+
+  const transformedProps = transformProps(chartProps);
+  const series = transformedProps.echartOptions.series as SeriesOption[];
+
+  expect(series.map(entry => entry.id)).toEqual(['metric B', 'metric A']);
+
+  const totalLabels = series
+    .flatMap((entry, seriesIndex) => {
+      const {
+        label: { formatter },
+        data,
+      } = entry as unknown as {
+        label: { formatter: (params: LabelFormatterParams) => string };
+        data: [number, number][];
+      };
+      return data.map((datum, dataIndex) =>
+        formatter({
+          value: datum,
+          dataIndex,
+          seriesIndex,
+          seriesName: String(entry.id),
+        }),
+      );
+    })
+    .filter(label => label !== '');
+
+  expect(totalLabels).toEqual(['3', '7']);
 });

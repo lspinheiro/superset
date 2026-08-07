@@ -28,6 +28,7 @@ import { GenericDataType } from '@apache-superset/core/common';
 import {
   calculateLowerLogTick,
   dedupSeries,
+  extractDataTotalValues,
   extractGroupbyLabel,
   extractSeries,
   extractShowValueIndexes,
@@ -50,7 +51,7 @@ import {
   LegendType,
 } from '../../src/types';
 import { defaultLegendPadding } from '../../src/defaults';
-import { NULL_STRING } from '../../src/constants';
+import { NULL_STRING, StackControlsValue } from '../../src/constants';
 
 const {
   getHorizontalLegendAvailableWidth,
@@ -1680,4 +1681,43 @@ test('getAreaScaledSymbolSize handles degenerate extents and bad values', () => 
   expect(getAreaScaledSymbolSize(NaN, [10, 40], [5, 30])).toBeCloseTo(
     midAreaSize,
   );
+});
+
+test('extractDataTotalValues sums all series when stacked', () => {
+  expect(
+    extractDataTotalValues(
+      [
+        { __timestamp: 1, 'metric A': 1, 'metric B': 2 },
+        { __timestamp: 2, 'metric A': 3, 'metric B': null },
+      ],
+      {
+        stack: StackControlsValue.Stack,
+        percentageThreshold: 50,
+        xAxisCol: '__timestamp',
+      },
+    ),
+  ).toEqual({
+    totalStackedValues: [3, 3],
+    thresholdValues: [1.5, 1.5],
+  });
+});
+
+test('extractDataTotalValues excludes extra metric columns', () => {
+  expect(
+    extractDataTotalValues(
+      [
+        { __timestamp: 1, 'metric A': 1, 'metric B': 2, 'sort metric': 100 },
+        { __timestamp: 2, 'metric A': 3, 'metric B': 4, 'sort metric': 200 },
+      ],
+      {
+        stack: StackControlsValue.Stack,
+        percentageThreshold: 50,
+        xAxisCol: '__timestamp',
+        extraMetricLabels: ['sort metric'],
+      },
+    ),
+  ).toEqual({
+    totalStackedValues: [3, 7],
+    thresholdValues: [1.5, 3.5],
+  });
 });
